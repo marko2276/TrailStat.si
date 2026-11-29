@@ -1132,6 +1132,66 @@ def test_sorting(
     assert order(sort="elevation", order="desc") == ["Alpha", "beta", "Gamma", "No elevation"]
 
 
+def test_sorting_by_my_last_hike(
+    client: TestClient,
+    session: Session,
+    create_user: CreateUser,
+    auth_headers: AuthHeaders,
+    post_trail: PostTrail,
+) -> None:
+    me, other = create_user(), create_user()
+    ids = {
+        name: post_trail(me, name=name, visibility="public")["id"]
+        for name in ("Old", "Recent", "Never", "Theirs")
+    }
+    for name, when, hiker in (
+        ("Old", datetime(2025, 6, 1, tzinfo=UTC), me),
+        ("Recent", datetime(2026, 4, 1, tzinfo=UTC), me),
+        ("Old", datetime(2024, 1, 1, tzinfo=UTC), me),
+        # Someone else's hike does not count for me.
+        ("Theirs", datetime(2026, 5, 1, tzinfo=UTC), other),
+    ):
+        hike = Hike(trail_id=ids[name], start_at=when, duration_s=3600, recorded_by=hiker.id)
+        hike.attendees.append(HikeAttendee(user_id=hiker.id))
+        session.add(hike)
+    session.commit()
+    headers = auth_headers(me)
+
+    def order(**params: Any) -> list[str]:
+        return names(client.get("/api/trails", headers=headers, params=params))
+
+    # Never hiked stays last, by name.
+    assert order(sort="last_hiked", order="desc") == ["Recent", "Old", "Never", "Theirs"]
+    assert order(sort="last_hiked") == ["Old", "Recent", "Never", "Theirs"]
+
+
+def test_usable_in_a_group(
+    client: TestClient,
+    session: Session,
+    create_user: CreateUser,
+    auth_headers: AuthHeaders,
+    post_trail: PostTrail,
+) -> None:
+    me = create_user()
+    hikers = client.post(
+        "/api/groups", json={"name": "Hikers", "visibility": "private"}, headers=auth_headers(me)
+    ).json()
+    others = client.post(
+        "/api/groups", json={"name": "Others", "visibility": "private"}, headers=auth_headers(me)
+    ).json()
+    post_trail(me, name="Public", visibility="public")
+    post_trail(me, name="Private", visibility="private")
+    post_trail(me, name="Shared", visibility="group", group_id=hikers["id"])
+    post_trail(me, name="Elsewhere", visibility="group", group_id=others["id"])
+
+    response = client.get(
+        "/api/trails", headers=auth_headers(me), params={"usable_in_group": hikers["id"]}
+    )
+
+    assert names(response) == ["Public", "Shared"]
+    assert response.json()["total"] == 2
+
+
 def test_pagination(
     client: TestClient, create_user: CreateUser, auth_headers: AuthHeaders, post_trail: PostTrail
 ) -> None:

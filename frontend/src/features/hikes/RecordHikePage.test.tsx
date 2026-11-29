@@ -21,7 +21,9 @@ afterAll(() => {
   process.env.TZ = originalZone;
 });
 
-const TRAILS = "GET /api/trails?include_archived=false&limit=200";
+const TRAILS = "GET /api/trails?include_archived=false&sort=last_hiked&order=desc&limit=8";
+const GROUP_TRAILS =
+  "GET /api/trails?usable_in_group=g1&include_archived=false&sort=last_hiked&order=desc&limit=8";
 const GROUPS = "GET /api/groups?scope=mine&limit=200";
 const group = { id: "g1", name: "Planinci", is_member: true };
 const base = {
@@ -37,6 +39,8 @@ const groupReplies = {
     ],
   },
   "GET /api/groups/g1/guests": { items: [{ id: "jure", nickname: "Jure" }] },
+  // The server leaves out trails the group can't use.
+  [GROUP_TRAILS]: page([makeTrail()]),
 };
 
 function renderRecord(route = "/hikes/new") {
@@ -117,12 +121,11 @@ describe("recording a personal hike", () => {
     });
   });
 
-  it("searches trails, without archived ones", async () => {
+  it("searches trails by name, without archived ones", async () => {
     const api = mockApi({
       ...base,
-      "GET /api/trails?q=vog&include_archived=false&limit=200": page([
+      "GET /api/trails?q=vog&include_archived=false&limit=8": page([
         makeTrail({ id: "t2", name: "Vogel" }),
-        makeTrail({ id: "t3", name: "Vogar", archived: true }),
       ]),
     });
     renderRecord();
@@ -131,10 +134,44 @@ describe("recording a personal hike", () => {
     await userEvent.type(screen.getByLabelText("Search trails"), "vog");
 
     expect(await screen.findByRole("button", { name: /Vogel/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Vogar/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Triglav/ })).toBeNull();
     expect(api.requests.map((request) => request.key)).toContain(
-      "GET /api/trails?q=vog&include_archived=false&limit=200",
+      "GET /api/trails?q=vog&include_archived=false&limit=8",
     );
+  });
+
+  it("offers the most recently hiked trails, and says how many more there are", async () => {
+    const recent = Array.from({ length: 8 }, (_, index) =>
+      makeTrail({ id: `t${index}`, name: `Trail ${index}` }),
+    );
+    mockApi({
+      ...base,
+      [TRAILS]: page(recent, 47),
+      "GET /api/trails?q=trail&include_archived=false&limit=8": page(recent, 12),
+    });
+    renderRecord();
+
+    expect(await screen.findAllByRole("button", { name: /^Trail \d/ })).toHaveLength(8);
+    expect(
+      screen.getByText(
+        "Showing 8 of 47 trails, the most recently hiked first. Type a name to find the others.",
+      ),
+    ).toBeTruthy();
+
+    await userEvent.type(screen.getByLabelText("Search trails"), "trail");
+    expect(
+      await screen.findByText(
+        "Showing 8 of 12 matching trails. Type more of the name to narrow it down.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("says nothing more when every trail is shown", async () => {
+    mockApi({ ...base, [TRAILS]: page([makeTrail()]) });
+    renderRecord();
+
+    await screen.findByRole("button", { name: /Triglav/ });
+    expect(screen.queryByText(/^Showing/)).toBeNull();
   });
 
   it("says when no trail matches", async () => {
@@ -328,15 +365,14 @@ describe("recording a group hike", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
   });
 
-  it("offers only trails the whole group can see", async () => {
-    mockApi({
+  it("offers only trails the whole group can see, as the server picks them", async () => {
+    const api = mockApi({
       ...base,
       ...groupReplies,
-      [TRAILS]: page([
+      [TRAILS]: page([makeTrail({ id: "mine", name: "My private", visibility: "private" })]),
+      [GROUP_TRAILS]: page([
         makeTrail({ id: "pub", name: "Public one" }),
         makeTrail({ id: "shared", name: "Shared one", visibility: "group", group_id: "g1" }),
-        makeTrail({ id: "other", name: "Other group", visibility: "group", group_id: "g2" }),
-        makeTrail({ id: "mine", name: "My private", visibility: "private" }),
       ]),
     });
     renderRecord();
@@ -344,10 +380,10 @@ describe("recording a group hike", () => {
     expect(await screen.findByRole("button", { name: /My private/ })).toBeTruthy();
     await chooseGroup();
 
-    expect(screen.getByRole("button", { name: /Public one/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Public one/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Shared one/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Other group/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /My private/ })).toBeNull();
+    expect(api.requests.map((request) => request.key)).toContain(GROUP_TRAILS);
   });
 
   it("drops a private trail already chosen when switching to a group", async () => {
@@ -355,6 +391,7 @@ describe("recording a group hike", () => {
       ...base,
       ...groupReplies,
       [TRAILS]: page([makeTrail({ id: "mine", name: "My private", visibility: "private" })]),
+      [GROUP_TRAILS]: page([]),
     });
     renderRecord();
 
@@ -521,24 +558,5 @@ describe("editing", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("You are not allowed");
     expect(within(document.body).queryByText("The list")).toBeNull();
-  });
-});
-
-describe("choosing a trail for a group hike", () => {
-  it("finds the group's trail behind many that the group can't use", async () => {
-    const own = Array.from({ length: 25 }, (_, index) =>
-      makeTrail({ id: `own${index}`, name: `Aaa ${index}`, visibility: "private" }),
-    );
-    const shared = makeTrail({
-      id: "shared",
-      name: "Zadnja pot",
-      visibility: "group",
-      group_id: "g1",
-    });
-    mockApi({ ...base, ...groupReplies, [TRAILS]: page([...own, shared]) });
-    renderRecord("/hikes/new?group=g1");
-
-    expect(await screen.findByRole("button", { name: /Zadnja pot/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Aaa 0/ })).toBeNull();
   });
 });

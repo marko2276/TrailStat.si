@@ -359,6 +359,7 @@ def list_trails(
     q: Annotated[str | None, Query(max_length=200)] = None,
     scope: TrailScope = "all",
     group_id: uuid.UUID | None = None,
+    usable_in_group: uuid.UUID | None = None,
     include_archived: bool = False,
     sort: TrailSort = "name",
     order: SortOrder = "asc",
@@ -377,19 +378,32 @@ def list_trails(
         conditions.append(Trail.visibility == TrailVisibility.GROUP)
     if group_id is not None:
         conditions.append(Trail.group_id == group_id)
+    if usable_in_group is not None:
+        # What a hike of that group may be on: every attendee must see it.
+        conditions.append(
+            or_(Trail.visibility == TrailVisibility.PUBLIC, Trail.group_id == usable_in_group)
+        )
     if include_archived:
         # Archiving hides a trail from others: only those who can unarchive it find it again.
         conditions.append(or_(Trail.archived_at.is_(None), editable_trails_clause(user)))
     else:
         conditions.append(Trail.archived_at.is_(None))
 
+    last_hiked = (
+        select(func.max(Hike.start_at))
+        .join(HikeAttendee, HikeAttendee.hike_id == Hike.id)
+        .where(Hike.trail_id == Trail.id, HikeAttendee.user_id == user.id)
+        .correlate(Trail)
+        .scalar_subquery()
+    )
     columns = {
         "name": func.lower(Trail.name),
         "distance": Trail.distance_m,
         "elevation": Trail.elevation_gain_m,
+        "last_hiked": last_hiked,
     }
     column = columns[sort]
-    # Trails without elevation data stay at the end in both directions.
+    # Trails without elevation data, or never hiked, stay at the end in both directions.
     sort_key = column.asc().nulls_last() if order == "asc" else column.desc().nulls_last()
 
     total = session.scalar(select(func.count()).select_from(Trail).where(*conditions)) or 0
