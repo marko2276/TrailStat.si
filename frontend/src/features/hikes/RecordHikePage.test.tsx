@@ -113,12 +113,34 @@ describe("recording a personal hike", () => {
     });
     expect(back.checked).toBe(false);
     expect(back.getAttribute("aria-describedby")).toBe("hike-returned-hint");
-    expect(screen.getByText(/Enter the time it took one way/)).toBeTruthy();
+    expect(screen.getByText(/Enter the time of the ascent only/)).toBeTruthy();
     await userEvent.click(back);
     await save();
 
     await screen.findByText("The list");
     expect(api.bodyOf("POST /api/hikes")).toMatchObject({ returned_same_way: true });
+  });
+
+  it("explains in a pop-up that the time is the ascent only", async () => {
+    mockApi(base);
+    renderRecord();
+
+    const info = await screen.findByRole("button", { name: "More about coming back the same way" });
+    expect(info.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("note")).toBeNull();
+
+    await userEvent.click(info);
+    expect(info.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("note").textContent).toContain(
+      "The time you enter is always the time of the ascent only",
+    );
+
+    // Closed by Escape, and by a press elsewhere.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("note")).toBeNull();
+    await userEvent.click(info);
+    await userEvent.click(screen.getByLabelText("Date"));
+    expect(screen.queryByRole("note")).toBeNull();
   });
 
   it("uses the winter offset for a winter date", async () => {

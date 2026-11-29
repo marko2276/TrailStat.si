@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorMessage } from "../../components/ErrorMessage";
+import { InfoTip } from "../../components/InfoTip";
 import { useFormat } from "../../lib/format";
 import { useMyGroups } from "./api";
 import type { Hike, HikeCreate, HikeUpdate, TrailOption } from "./api";
@@ -279,15 +280,22 @@ export function HikeForm(props: CreateProps | EditProps) {
       </div>
 
       <div className="field">
-        <label className="check-field">
-          <input
-            type="checkbox"
-            checked={returnedSameWay}
-            aria-describedby="hike-returned-hint"
-            onChange={(event) => setReturnedSameWay(event.target.checked)}
-          />
-          {t("returnedSameWay")}
-        </label>
+        <div className="check-with-info">
+          <label className="check-field">
+            <input
+              type="checkbox"
+              checked={returnedSameWay}
+              aria-describedby="hike-returned-hint"
+              onChange={(event) => setReturnedSameWay(event.target.checked)}
+            />
+            {t("returnedSameWay")}
+          </label>
+          <InfoTip label={t("returnedSameWayInfo.label")} title={t("returnedSameWayInfo.title")}>
+            <span>{t("returnedSameWayInfo.time")}</span>
+            <span>{t("returnedSameWayInfo.counts")}</span>
+            <span>{t("returnedSameWayInfo.example")}</span>
+          </InfoTip>
+        </div>
         <p id="hike-returned-hint" className="muted" style={{ margin: 0 }}>
           {t("returnedSameWayHint")}
         </p>

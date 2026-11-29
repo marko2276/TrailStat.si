@@ -310,6 +310,63 @@ hanko-profile {
   gap: 1rem;
 }
 
+/* A checkbox with an "i" button that explains it */
+.check-with-info {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* The panel is placed by the nearest positioned parent, such as .check-with-info, so that it
+   stays on the screen wherever the button is. */
+.info-tip {
+  display: inline-flex;
+}
+
+.info-tip-button {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-style: italic;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.info-tip-button[aria-expanded="true"] {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.info-tip-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  width: min(24rem, 100%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+  font-weight: 400;
+}
+
+.info-tip-panel strong {
+  font-weight: 700;
+}
+
 /* Admin */
 .admin {
   display: flex;

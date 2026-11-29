@@ -1,6 +1,7 @@
 import {
   createTrailInUi,
   expect,
+  expectNoHorizontalScroll,
   expectTotals,
   fillHike,
   hikeCard,
@@ -28,6 +29,16 @@ test("a hike back the same way counts the trail twice, and its time once", async
   const back = page.getByRole("checkbox", { name: "I came back the same way" });
   await expect(back).not.toBeChecked();
   await back.check();
+
+  // The pop-up says the time is the ascent only, and fits the screen.
+  await page.getByRole("button", { name: "More about coming back the same way" }).click();
+  const note = page.getByRole("note");
+  await expect(note).toContainText("the time of the ascent only");
+  await expect(note.locator("strong")).toHaveCSS("font-weight", "700");
+  await expectNoHorizontalScroll(page);
+  await note.screenshot({ path: `results/there-and-back-info-${test.info().project.name}.png` });
+  await page.keyboard.press("Escape");
+  await expect(note).toBeHidden();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/hikes$/);
 
