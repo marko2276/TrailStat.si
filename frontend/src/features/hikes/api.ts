@@ -144,14 +144,21 @@ export function useDeleteHike(id: string) {
   });
 }
 
-/** The most the API returns at once. The picker filters by group, so it needs more than it shows. */
-const TRAIL_SEARCH_LIMIT = 200;
+/** How many trails the hike form offers at once. The others are found by name. */
+export const TRAIL_CHOICES = 8;
 
-export function useTrailSearch(query: string) {
+/**
+ * Trails a hike can be on: not archived, and for a group hike, visible to the whole group.
+ * Without a search, the user's most recently hiked trails first; with one, by name.
+ */
+export function useTrailSearch(query: string, groupId: string | null) {
   const url = withQuery("/trails", {
     q: query,
+    usable_in_group: groupId,
     include_archived: false,
-    limit: TRAIL_SEARCH_LIMIT,
+    sort: query ? null : "last_hiked",
+    order: query ? null : "desc",
+    limit: TRAIL_CHOICES,
   });
   return useQuery({
     queryKey: ["trails", "search", url],

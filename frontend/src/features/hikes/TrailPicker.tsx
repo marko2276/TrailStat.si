@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { Loading } from "../../components/Loading";
 import { useFormat } from "../../lib/format";
-import { PAGE_SIZE, useTrailSearch } from "./api";
+import { useTrailSearch } from "./api";
 import type { TrailOption } from "./api";
 
 const SEARCH_DELAY_MS = 250;
@@ -31,10 +31,10 @@ export function TrailPicker({ groupId, onChoose }: Props) {
   const { t } = useTranslation("hikes");
   const format = useFormat();
   const [query, setQuery] = useState("");
-  const { data, error } = useTrailSearch(useDebounced(query.trim()));
-  const trails = (
-    data?.items.filter((trail) => !trail.archived && isTrailForGroup(trail, groupId)) ?? []
-  ).slice(0, PAGE_SIZE);
+  const searched = useDebounced(query.trim());
+  const { data, error } = useTrailSearch(searched, groupId);
+  const trails = data?.items ?? [];
+  const hidden = data ? data.total - trails.length : 0;
 
   return (
     <div className="field">
@@ -69,6 +69,14 @@ export function TrailPicker({ groupId, onChoose }: Props) {
           </button>
         ))}
       </div>
+      {hidden > 0 && (
+        <p className="muted" role="status" style={{ margin: 0 }}>
+          {t(searched ? "moreMatchingTrails" : "moreTrails", {
+            shown: trails.length,
+            count: data!.total,
+          })}
+        </p>
+      )}
     </div>
   );
 }

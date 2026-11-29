@@ -161,6 +161,7 @@ class OsmImport(ApiModel):
     group_id: uuid.UUID | None = None
 
 
-TrailSort = Literal["name", "distance", "elevation"]
+# "last_hiked": by the caller's latest hike on the trail; trails they never hiked come last.
+TrailSort = Literal["name", "distance", "elevation", "last_hiked"]
 TrailScope = Literal["all", "public", "mine", "group"]
 SortOrder = Literal["asc", "desc"]

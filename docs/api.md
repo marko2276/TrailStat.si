@@ -18,9 +18,12 @@ This file lists what features rely on from each other. Change it together with t
 `{id, name, visibility: "public"|"private"|"group", group_id, owner_user_id, can_edit, source: "osm"|"manual"|"file",
 distance_m, elevation_gain_m|null, archived: bool}`
 
-- `GET /trails?q=&scope=all|public|mine|group&group_id=&include_archived=false&sort=name|distance|elevation&order=asc|desc`
+- `GET /trails?q=&scope=all|public|mine|group&group_id=&usable_in_group=&include_archived=false&sort=name|distance|elevation|last_hiked&order=asc|desc`
   → page of `TrailSummary`, only trails the user can see. `scope=mine` means created by the user.
   `include_archived` adds only the archived trails the user can edit.
+  `usable_in_group` keeps the trails a hike of that group may be on: public, or shared with it.
+  `last_hiked` sorts by the caller's latest hike on each trail; trails they never hiked come last,
+  by name. The hike form asks for 8 trails, most recently hiked first, or by name when searching.
 - `GET /trails/{id}` → `TrailSummary` + `{description, elevation_loss_m, highest_point_m, geometry: GeoJSON|null,
   elevation_profile: [[distance_m, elevation_m], ...]|null, elevation_source: "dem"|"file"|null,
   osm_relation_id, can_edit_measurements, can_replace_route, created_at, updated_at}`
