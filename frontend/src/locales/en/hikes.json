@@ -53,5 +53,8 @@
     "personal_hike_attendees": "A personal hike can't have other attendees.",
     "start_at_in_future": "The start can't be in the future.",
     "start_at_too_old": "This date is too far in the past."
-  }
+  },
+  "returnedSameWay": "I came back the same way",
+  "returnedSameWayHint": "The trail's distance and climbs then count twice in the statistics. Enter the time it took one way, from the start to the top.",
+  "thereAndBack": "there and back"
 }

@@ -18,14 +18,16 @@ from app.models import GroupGuest, Hike, HikeAttendee, Trail, User
 from app.permissions import get_visible_group, require_member
 from app.schemas.hikes import HikeTrail
 from app.schemas.stats import AttendeeTotals, GroupStats, Totals, TrailBestTime
+from app.services.walked import WALKED_DISTANCE_M, WALKED_ELEVATION_GAIN_M
 
 router = APIRouter(prefix="/stats", tags=["stats"])
 
 _TOTALS_COLUMNS = (
     func.count(Hike.id).label("hike_count"),
-    func.coalesce(func.sum(Trail.distance_m), 0).label("total_distance_m"),
+    # Twice the trail for hikes that came back the same way: see app/services/walked.py.
+    func.coalesce(func.sum(WALKED_DISTANCE_M), 0).label("total_distance_m"),
     # A trail outside the available elevation data counts as 0.
-    func.coalesce(func.sum(Trail.elevation_gain_m), 0).label("total_elevation_gain_m"),
+    func.coalesce(func.sum(WALKED_ELEVATION_GAIN_M), 0).label("total_elevation_gain_m"),
     func.coalesce(func.sum(Hike.duration_s), 0).label("total_duration_s"),
     func.coalesce(func.avg(Hike.duration_s), 0).label("average_duration_s"),
 )

@@ -55,5 +55,8 @@
     "personal_hike_attendees": "Osebni pohod ne more imeti drugih udeležencev.",
     "start_at_in_future": "Začetek ne more biti v prihodnosti.",
     "start_at_too_old": "Ta datum je predaleč v preteklosti."
-  }
+  },
+  "returnedSameWay": "Vrnil sem se po isti poti",
+  "returnedSameWayHint": "Dolžina poti in vzponi se v statistiki štejejo dvakrat. Vpišite čas v eno smer, od izhodišča do vrha.",
+  "thereAndBack": "tja in nazaj"
 }

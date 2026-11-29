@@ -23,7 +23,13 @@ export interface Hike {
   group_name: string | null;
   recorded_by: string | null;
   start_at: string;
+  /** As entered: when the hike came back the same way, the time it took one way. */
   duration_s: number;
+  /** Back to the start on the same trail. */
+  returned_same_way: boolean;
+  /** What the hike counts in statistics: the trail's, twice over when it came back the same way. */
+  distance_m: number;
+  elevation_gain_m: number | null;
   notes: string | null;
   attendees: HikeAttendee[];
   can_edit: boolean;
@@ -34,6 +40,7 @@ export interface HikeCreate {
   trail_id: string;
   start_at: string;
   duration_s: number;
+  returned_same_way: boolean;
   notes: string | null;
   group_id: string | null;
   attendee_user_ids: string[];

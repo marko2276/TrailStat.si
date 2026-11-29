@@ -117,7 +117,9 @@ they belong to (that group's hikes):
 - Filter by day, month and year
 - Group view: breakdown per attendee (members and guests) — members only; non-members of a public group see summary totals only
 
-Distance and elevation come from the trail; time comes from the hike.
+Distance and elevation come from the trail; time comes from the hike. A hike can say it came back
+the same way (off by default): the trail's distance then counts twice, and its descents count as
+climbs, while the time stays what was entered, the time one way (from the start to the top).
 
 ### Donations
 

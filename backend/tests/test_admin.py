@@ -4,6 +4,8 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -15,8 +17,14 @@ from app.models import (
     TrailVisibility,
     User,
 )
-from tests.conftest import AuthHeaders, CreateUser
+from tests.conftest import BACKEND_DIR, AuthHeaders, CreateUser
 from tests.groups_helpers import make_group, make_guest, make_hike, make_trail
+
+
+def alembic_config_for_head() -> Config:
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
+    return config
 
 
 @pytest.fixture
@@ -48,8 +56,14 @@ def test_signing_in_is_required(client: TestClient) -> None:
 
 
 def test_nobody_is_admin_by_default(
-    client: TestClient, create_user: CreateUser, auth_headers: AuthHeaders
+    client: TestClient,
+    create_user: CreateUser,
+    auth_headers: AuthHeaders,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Whatever the environment running the tests sets.
+    monkeypatch.delenv("ADMIN_USER_IDS", raising=False)
+    monkeypatch.setattr(get_settings(), "admin_user_ids", Settings().admin_user_ids)
     user = create_user()
     assert get_settings().admin_subjects == frozenset()
     assert client.get("/api/admin/stats", headers=auth_headers(user)).status_code == 404
@@ -116,7 +130,10 @@ def test_totals(
 
     database = stats["database"]
     assert database["size_bytes"] > 0
-    assert database["migration"] == "0004"
+    assert (
+        database["migration"]
+        == ScriptDirectory.from_config(alembic_config_for_head()).get_current_head()
+    )
     names = [table["name"] for table in database["largest_tables"]]
     assert 0 < len(names) <= 8
     assert "users" in names or len(names) == 8

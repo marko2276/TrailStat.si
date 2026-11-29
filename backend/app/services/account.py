@@ -19,6 +19,7 @@ from app.models import (
     TrailVisibility,
     User,
 )
+from app.services.walked import walked_distance_m, walked_elevation_gain_m
 
 
 def export_account(session: Session, user: User) -> dict[str, Any]:
@@ -82,10 +83,11 @@ def export_account(session: Session, user: User) -> dict[str, Any]:
         "hikes": [
             {
                 "trail": hike.trail.name,
-                "distance_m": hike.trail.distance_m,
-                "elevation_gain_m": hike.trail.elevation_gain_m,
+                "distance_m": walked_distance_m(hike),
+                "elevation_gain_m": walked_elevation_gain_m(hike),
                 "start_at": hike.start_at.isoformat(),
                 "duration_s": hike.duration_s,
+                "returned_same_way": hike.returned_same_way,
                 "notes": (
                     hike.notes if hike.group_id is None or hike.group_id in my_group_names else None
                 ),

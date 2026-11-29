@@ -34,6 +34,7 @@ from app.models import (
 from app.permissions import get_membership, get_visible_trail, require_member
 from app.schemas.common import MAX_OFFSET, Page
 from app.schemas.hikes import HikeAttendeeRead, HikeCreate, HikeRead, HikeTrail, HikeUpdate
+from app.services.walked import walked_distance_m, walked_elevation_gain_m
 
 router = APIRouter(prefix="/hikes", tags=["hikes"])
 group_router = APIRouter(prefix="/groups", tags=["hikes"])
@@ -159,6 +160,9 @@ def _serialize(session: Session, hikes: Sequence[Hike], user: User) -> list[Hike
                     recorded_by=None,
                     start_at=hike.start_at,
                     duration_s=hike.duration_s,
+                    returned_same_way=hike.returned_same_way,
+                    distance_m=walked_distance_m(hike),
+                    elevation_gain_m=walked_elevation_gain_m(hike),
                     notes=None,
                     attendees=[
                         _attendee_read(attendee)
@@ -183,6 +187,9 @@ def _serialize(session: Session, hikes: Sequence[Hike], user: User) -> list[Hike
                 recorded_by=hike.recorded_by,
                 start_at=hike.start_at,
                 duration_s=hike.duration_s,
+                returned_same_way=hike.returned_same_way,
+                distance_m=walked_distance_m(hike),
+                elevation_gain_m=walked_elevation_gain_m(hike),
                 notes=hike.notes,
                 attendees=attendees,
                 can_edit=_can_edit(hike, user, role),
@@ -338,6 +345,7 @@ def create_hike(body: HikeCreate, user: CurrentUser, session: DbSession) -> obje
         recorded_by=user.id,
         start_at=body.start_at,
         duration_s=body.duration_s,
+        returned_same_way=body.returned_same_way,
         notes=body.notes or None,
     )
     if body.group_id is None:
@@ -368,6 +376,7 @@ def update_hike(
         "trail_id",
         "start_at",
         "duration_s",
+        "returned_same_way",
         "attendee_user_ids",
         "attendee_guest_ids",
     ):
@@ -391,6 +400,8 @@ def update_hike(
         hike.trail_id = body.trail_id
     if body.duration_s is not None:
         hike.duration_s = body.duration_s
+    if body.returned_same_way is not None:
+        hike.returned_same_way = body.returned_same_way
     if "notes" in changes:
         hike.notes = body.notes or None
 
