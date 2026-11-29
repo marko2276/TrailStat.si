@@ -54,8 +54,8 @@ export function HikeCard({ hike }: { hike: Hike }) {
   const details = [
     format.dateTime(hike.start_at),
     format.duration(hike.duration_s),
-    format.distance(trail.distance_m),
-    ...(trail.elevation_gain_m === null ? [] : [format.elevation(trail.elevation_gain_m)]),
+    format.distance(hike.distance_m),
+    ...(hike.elevation_gain_m === null ? [] : [format.elevation(hike.elevation_gain_m)]),
   ];
 
   return (
@@ -66,6 +66,7 @@ export function HikeCard({ hike }: { hike: Hike }) {
       </p>
       <p style={{ margin: "0.25rem 0" }}>
         {hike.group_name && <span className="badge">{hike.group_name}</span>}{" "}
+        {hike.returned_same_way && <span className="badge">{t("thereAndBack")}</span>}{" "}
         {trail.archived && <span className="badge">{t("archived")}</span>}
       </p>
       {hike.attendees.length > 0 && (hike.group_id !== null || hike.attendees.length > 1) && (

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorMessage } from "../../components/ErrorMessage";
+import { InfoTip } from "../../components/InfoTip";
 import { useFormat } from "../../lib/format";
 import { useMyGroups } from "./api";
 import type { Hike, HikeCreate, HikeUpdate, TrailOption } from "./api";
@@ -78,6 +79,7 @@ export function HikeForm(props: CreateProps | EditProps) {
   const [time, setTime] = useState(initialTime);
   const [hours, setHours] = useState(hike ? String(initialHours) : "");
   const [minutes, setMinutes] = useState(hike ? String(initialMinutes) : "");
+  const [returnedSameWay, setReturnedSameWay] = useState(hike ? hike.returned_same_way : false);
   const [notes, setNotes] = useState(hike ? (hike.notes ?? "") : "");
   const [groupId, setGroupId] = useState<string | null>(
     props.hike ? props.hike.group_id : props.initialGroupId,
@@ -136,6 +138,7 @@ export function HikeForm(props: CreateProps | EditProps) {
         trail_id: trail.id,
         start_at: toOffsetIso(start),
         duration_s: durationS,
+        returned_same_way: returnedSameWay,
         notes: trimmedNotes,
         group_id: groupId,
         attendee_user_ids: groupId ? userIds : [],
@@ -149,6 +152,7 @@ export function HikeForm(props: CreateProps | EditProps) {
     if (trail.id !== edited.trail.id) update.trail_id = trail.id;
     if (startChanged) update.start_at = toOffsetIso(start);
     if (durationChanged) update.duration_s = durationS;
+    if (returnedSameWay !== edited.returned_same_way) update.returned_same_way = returnedSameWay;
     if (trimmedNotes !== edited.notes) update.notes = trimmedNotes;
     if (edited.group_id) {
       if (!sameMembers(userIds, initialUserIds)) update.attendee_user_ids = userIds;
@@ -273,6 +277,28 @@ export function HikeForm(props: CreateProps | EditProps) {
             onChange={(event) => setMinutes(event.target.value)}
           />
         </div>
+      </div>
+
+      <div className="field">
+        <div className="check-with-info">
+          <label className="check-field">
+            <input
+              type="checkbox"
+              checked={returnedSameWay}
+              aria-describedby="hike-returned-hint"
+              onChange={(event) => setReturnedSameWay(event.target.checked)}
+            />
+            {t("returnedSameWay")}
+          </label>
+          <InfoTip label={t("returnedSameWayInfo.label")} title={t("returnedSameWayInfo.title")}>
+            <span>{t("returnedSameWayInfo.time")}</span>
+            <span>{t("returnedSameWayInfo.counts")}</span>
+            <span>{t("returnedSameWayInfo.example")}</span>
+          </InfoTip>
+        </div>
+        <p id="hike-returned-hint" className="muted" style={{ margin: 0 }}>
+          {t("returnedSameWayHint")}
+        </p>
       </div>
 
       {groupId && (

@@ -108,11 +108,18 @@ The rest of the groups API is used only by the groups feature:
 ## Hikes (`app/api/hikes.py`)
 
 `Hike`: `{id, trail: {id, name, distance_m, elevation_gain_m|null, archived}, group_id, group_name, recorded_by,
-start_at, duration_s, notes, attendees: [{user_id, guest_id, name}], can_edit, can_delete}`
+start_at, duration_s, returned_same_way, distance_m, elevation_gain_m|null, notes, attendees: [{user_id, guest_id, name}],
+can_edit, can_delete}`
+
+`returned_same_way` (default false): back to the start on the same trail. The hike's own
+`distance_m` is then twice the trail's, and its `elevation_gain_m` the trail's gain plus its loss
+(the descents are climbs on the way back; no loss counts as 0). `duration_s` stays as entered, the
+time one way. Statistics add up the hike's figures, not the trail's (`app/services/walked.py`);
+best times compare `duration_s` as it is.
 
 - `GET /hikes?start_from=&start_to=` → page of the user's hikes, newest first
 - `GET /groups/{id}/hikes?start_from=&start_to=` → page of the group's hikes. Members only.
-- `POST /hikes` `{trail_id, start_at, duration_s, notes, group_id, attendee_user_ids, attendee_guest_ids}`
+- `POST /hikes` `{trail_id, start_at, duration_s, returned_same_way, notes, group_id, attendee_user_ids, attendee_guest_ids}`
 - `GET|PATCH|DELETE /hikes/{id}`
 
 Only attended hikes are in `GET /hikes`. `PATCH` changes the fields present; attendee lists replace
@@ -131,7 +138,7 @@ since become invisible to them, for example after it was made private or they le
 
 Error codes (422): `trail_archived`, `trail_not_visible_to_group`, `attendees_required`,
 `attendee_not_member`, `guest_not_in_group`, `personal_hike_attendees`, `start_at_in_future`,
-`start_at_too_old`.
+`start_at_too_old`, and `<field>_required` for a required field sent as null in a `PATCH`.
 
 ## Statistics (`app/api/stats.py`)
 

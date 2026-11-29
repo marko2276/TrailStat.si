@@ -44,6 +44,10 @@ class HikeRead(ApiModel):
     recorded_by: uuid.UUID | None
     start_at: datetime
     duration_s: int
+    returned_same_way: bool
+    # What the hike counts in statistics: the trail's, twice over when it came back the same way.
+    distance_m: int
+    elevation_gain_m: int | None
     notes: str | None
     attendees: list[HikeAttendeeRead]
     can_edit: bool
@@ -54,6 +58,7 @@ class HikeCreate(ApiModel):
     trail_id: uuid.UUID
     start_at: AwareDatetime
     duration_s: DurationSeconds
+    returned_same_way: bool = False
     notes: Notes | None = None
     group_id: uuid.UUID | None = None
     attendee_user_ids: list[uuid.UUID] = []
@@ -69,6 +74,7 @@ class HikeUpdate(ApiModel):
     trail_id: uuid.UUID | None = None
     start_at: AwareDatetime | None = None
     duration_s: DurationSeconds | None = None
+    returned_same_way: bool | None = None
     notes: Notes | None = None
     attendee_user_ids: list[uuid.UUID] | None = None
     attendee_guest_ids: list[uuid.UUID] | None = None

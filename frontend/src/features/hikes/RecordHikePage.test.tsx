@@ -94,11 +94,53 @@ describe("recording a personal hike", () => {
       trail_id: "t1",
       start_at: "2024-07-01T09:30:00+02:00",
       duration_s: 2 * 3600 + 15 * 60,
+      returned_same_way: false,
       notes: "Sunny",
       group_id: null,
       attendee_user_ids: [],
       attendee_guest_ids: [],
     });
+  });
+
+  it("can say that the hike came back the same way", async () => {
+    const api = mockApi({ ...base, "POST /api/hikes": { status: 201, body: makeHike() } });
+    renderRecord();
+
+    await chooseTrail();
+    await fillTimes();
+    const back = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: "I came back the same way",
+    });
+    expect(back.checked).toBe(false);
+    expect(back.getAttribute("aria-describedby")).toBe("hike-returned-hint");
+    expect(screen.getByText(/Enter the time of the ascent only/)).toBeTruthy();
+    await userEvent.click(back);
+    await save();
+
+    await screen.findByText("The list");
+    expect(api.bodyOf("POST /api/hikes")).toMatchObject({ returned_same_way: true });
+  });
+
+  it("explains in a pop-up that the time is the ascent only", async () => {
+    mockApi(base);
+    renderRecord();
+
+    const info = await screen.findByRole("button", { name: "More about coming back the same way" });
+    expect(info.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("note")).toBeNull();
+
+    await userEvent.click(info);
+    expect(info.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("note").textContent).toContain(
+      "The time you enter is always the time of the ascent only",
+    );
+
+    // Closed by Escape, and by a press elsewhere.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("note")).toBeNull();
+    await userEvent.click(info);
+    await userEvent.click(screen.getByLabelText("Date"));
+    expect(screen.queryByRole("note")).toBeNull();
   });
 
   it("uses the winter offset for a winter date", async () => {
@@ -412,6 +454,22 @@ describe("editing", () => {
     await screen.findByText("The list");
     // Not start_at or duration_s: resending them would lose their seconds.
     expect(api.bodyOf(`PATCH ${url}`)).toEqual({ notes: "New" });
+  });
+
+  it("shows and changes whether the hike came back the same way", async () => {
+    const hike = makeHike({ returned_same_way: true });
+    const api = mockApi({ ...base, [`GET ${url}`]: hike, [`PATCH ${url}`]: hike });
+    renderEdit();
+
+    const back = await screen.findByRole<HTMLInputElement>("checkbox", {
+      name: "I came back the same way",
+    });
+    expect(back.checked).toBe(true);
+    await userEvent.click(back);
+    await save();
+
+    await screen.findByText("The list");
+    expect(api.bodyOf(`PATCH ${url}`)).toEqual({ returned_same_way: false });
   });
 
   it("sends a changed start and duration", async () => {

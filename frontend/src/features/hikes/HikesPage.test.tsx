@@ -44,6 +44,19 @@ describe("my hikes", () => {
     );
   });
 
+  it("shows the distance walked, and marks a hike that came back the same way", async () => {
+    mockApi({
+      [LIST]: page([
+        makeHike({ returned_same_way: true, distance_m: 25_000, elevation_gain_m: 1_500 }),
+      ]),
+    });
+    render(<HikesPage />);
+
+    expect(await screen.findByText(/25 km/)).toBeTruthy();
+    expect(screen.queryByText(/12\.5 km/)).toBeNull();
+    expect(screen.getByText("there and back")).toBeTruthy();
+  });
+
   it("shows an empty state", async () => {
     mockApi({ [LIST]: page([]) });
     render(<HikesPage />);

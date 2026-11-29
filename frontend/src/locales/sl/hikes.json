@@ -55,5 +55,15 @@
     "personal_hike_attendees": "Osebni pohod ne more imeti drugih udeležencev.",
     "start_at_in_future": "Začetek ne more biti v prihodnosti.",
     "start_at_too_old": "Ta datum je predaleč v preteklosti."
+  },
+  "returnedSameWay": "Vrnil sem se po isti poti",
+  "returnedSameWayHint": "Dolžina poti in vzponi se v statistiki štejejo dvakrat. Vpišite samo čas vzpona, od izhodišča do vrha.",
+  "thereAndBack": "tja in nazaj",
+  "returnedSameWayInfo": {
+    "label": "Več o vrnitvi po isti poti",
+    "title": "Vrnitev po isti poti",
+    "time": "Čas, ki ga vpišete, je vedno samo čas vzpona, od izhodišča do vrha, tudi če to polje označite. Sestop se mu ne prišteje.",
+    "counts": "Dolžina poti se v vaši statistiki šteje dvakrat, njeni spusti pa se na poti nazaj štejejo kot vzponi.",
+    "example": "Primer: pot, dolga 6 km, z dveurnim vzponom šteje kot 12 km in 2 uri."
   }
 }

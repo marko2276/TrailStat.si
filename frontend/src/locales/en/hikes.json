@@ -53,5 +53,15 @@
     "personal_hike_attendees": "A personal hike can't have other attendees.",
     "start_at_in_future": "The start can't be in the future.",
     "start_at_too_old": "This date is too far in the past."
+  },
+  "returnedSameWay": "I came back the same way",
+  "returnedSameWayHint": "The trail's distance and climbs then count twice in the statistics. Enter the time of the ascent only, from the start to the top.",
+  "thereAndBack": "there and back",
+  "returnedSameWayInfo": {
+    "label": "More about coming back the same way",
+    "title": "Coming back the same way",
+    "time": "The time you enter is always the time of the ascent only, from the start to the top, also when you check this box. The way down is not added to it.",
+    "counts": "The distance of the trail counts twice in your statistics, and its descents count as climbs on the way back.",
+    "example": "Example: a 6 km trail with a 2 hour ascent counts as 12 km and 2 hours."
   }
 }

@@ -70,6 +70,9 @@ test("the real API returns what the features' types say", async () => {
     recorded_by: a.id,
     start_at: expect.stringMatching(/^2026-02-14T08:00:00(Z|\+00:00)$/),
     duration_s: 3600,
+    returned_same_way: false,
+    distance_m: 5000,
+    elevation_gain_m: 100,
     notes: null,
     attendees: [
       { user_id: a.id, guest_id: null, name: "Anna" },
